@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remote Control — Claude Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:     #131311;
+    --bg2:    #1b1b18;
+    --bg3:    #222220;
+    --border: rgba(255,255,255,0.08);
+    --border2:rgba(255,255,255,0.14);
+    --orange: #f05a28;
+    --orange2:#ff7a4a;
+    --o-glow: rgba(240,90,40,0.18);
+    --o-faint:rgba(240,90,40,0.06);
+    --white:  #f5f4f1;
+    --body:   #b8b5ae;
+    --sub:    #6b6860;
+    --dim:    #3d3c39;
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+
+  body {
+    background:var(--bg);
+    color:var(--white);
+    font-family:'Sora', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ── ANIMATED BACKGROUND ── */
+  .bg-orb {
+    position:fixed;
+    border-radius:50%;
+    pointer-events:none;
+    z-index:0;
+    filter:blur(80px);
+    opacity:0;
+    animation:orbFloat 8s ease-in-out infinite;
+  }
+  .orb1 {
+    width:500px; height:500px;
+    background:radial-gradient(circle, rgba(240,90,40,0.12), transparent 70%);
+    top:-100px; right:-100px;
+    animation-delay:0s;
+    opacity:1;
+  }
+  .orb2 {
+    width:400px; height:400px;
+    background:radial-gradient(circle, rgba(240,90,40,0.07), transparent 70%);
+    bottom:20%; left:-150px;
+    animation-delay:4s;
+    opacity:1;
+  }
+
+  @keyframes orbFloat {
+    0%,100% { transform:translateY(0) scale(1); }
+    50%      { transform:translateY(-40px) scale(1.08); }
+  }
+
+  .z1 { position:relative; z-index:1; }
+
+  .wrap {
+    max-width:820px;
+    margin:0 auto;
+    padding:0 52px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    max-width:820px; margin:0 auto;
+    padding:100px 52px 80px;
+    border-bottom:1px solid var(--border);
+    position:relative; z-index:1;
+  }
+
+  .breadcrumb {
+    font-size:11px; font-weight:600;
+    letter-spacing:2px; text-transform:uppercase;
+    color:var(--sub); margin-bottom:40px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .breadcrumb a { color:var(--sub); text-decoration:none; }
+  .breadcrumb a:hover { color:var(--orange); }
+  .breadcrumb .sep { color:var(--dim); }
+
+  .hero-kicker {
+    font-size:11px; font-weight:700;
+    letter-spacing:4px; text-transform:uppercase;
+    color:var(--orange); margin-bottom:28px;
+    display:flex; align-items:center; gap:12px;
+    opacity:0; animation:rise .7s ease .1s forwards;
+  }
+  .hero-kicker::before {
+    content:'';
+    width:32px; height:2px;
+    background:var(--orange);
+    display:block;
+  }
+
+  .hero-title {
+    font-size:clamp(44px, 7vw, 80px);
+    font-weight:800; line-height:.95;
+    letter-spacing:-2.5px;
+    margin-bottom:28px;
+    opacity:0; animation:rise .7s ease .2s forwards;
+  }
+  .hero-title .o { color:var(--orange); }
+
+  .hero-sub {
+    font-size:17px; font-weight:300;
+    color:var(--body); line-height:1.8;
+    max-width:580px; margin-bottom:48px;
+    opacity:0; animation:rise .7s ease .35s forwards;
+  }
+  .hero-sub strong { color:var(--white); font-weight:600; }
+
+  .badge {
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--o-faint);
+    border:1px solid rgba(240,90,40,.25);
+    padding:10px 18px;
+    font-size:11px; font-weight:700;
+    letter-spacing:2px; text-transform:uppercase;
+    color:var(--orange);
+    opacity:0; animation:rise .7s ease .45s forwards;
+  }
+  .badge::before {
+    content:'';
+    width:6px; height:6px; border-radius:50%;
+    background:var(--orange);
+  }
+
+  /* ── SECTION ── */
+  .section {
+    padding:72px 0;
+    border-bottom:1px solid var(--border);
+    opacity:0; transform:translateY(36px);
+    transition:opacity .8s cubic-bezier(.16,1,.3,1),
+               transform .8s cubic-bezier(.16,1,.3,1);
+  }
+  .section.on { opacity:1; transform:none; }
+
+  .s-eyebrow {
+    font-size:10px; font-weight:700;
+    letter-spacing:4px; text-transform:uppercase;
+    color:var(--orange); margin-bottom:20px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .s-eyebrow::before {
+    content:''; width:20px; height:2px;
+    background:var(--orange); display:block;
+  }
+
+  .s-title {
+    font-size:clamp(28px, 4vw, 44px);
+    font-weight:800; line-height:1.05;
+    letter-spacing:-1px; margin-bottom:32px;
+  }
+  .s-title .o { color:var(--orange); }
+
+  .lead {
+    font-size:17px; font-weight:400;
+    color:var(--body); line-height:1.8;
+    margin-bottom:36px; max-width:640px;
+  }
+
+  .body-txt {
+    font-size:15px; font-weight:300;
+    color:var(--body); line-height:1.9;
+    margin-bottom:20px;
+  }
+  .body-txt strong { color:var(--white); font-weight:600; }
+  .body-txt code {
+    font-family:'DM Mono', monospace;
+    font-size:13px; color:var(--orange);
+    background:rgba(240,90,40,0.08);
+    padding:2px 6px;
+  }
+
+  /* ── NOTE BOX ── */
+  .note {
+    border:1px solid var(--border2);
+    background:var(--bg2);
+    padding:20px 24px;
+    margin:24px 0;
+    display:flex; gap:16px;
+    align-items:flex-start;
+  }
+  .note-icon {
+    font-family:'DM Mono', monospace;
+    font-size:10px; font-weight:700;
+    letter-spacing:2px; color:var(--orange);
+    text-transform:uppercase; white-space:nowrap;
+    padding-top:2px;
+  }
+  .note-txt {
+    font-size:13px; color:var(--body); line-height:1.75;
+  }
+  .note-txt code {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+  }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background:var(--bg2);
+    border:1px solid var(--border);
+    padding:20px 24px;
+    margin:16px 0;
+    overflow-x:auto;
+  }
+  .code-block pre {
+    font-family:'DM Mono', monospace;
+    font-size:13px; color:var(--white);
+    line-height:1.7; white-space:pre;
+  }
+
+  /* ── FEAT GRID ── */
+  .feat-grid {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:1px; background:var(--border);
+    border:1px solid var(--border); margin:40px 0;
+  }
+  .feat {
+    background:var(--bg2); padding:28px;
+    transition:background .25s;
+    position:relative; overflow:hidden;
+  }
+  .feat::before {
+    content:''; position:absolute;
+    top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, var(--orange), var(--orange2));
+    transform:scaleX(0); transform-origin:left;
+    transition:transform .4s ease;
+  }
+  .feat:hover { background:var(--bg3); }
+  .feat:hover::before { transform:scaleX(1); }
+  .feat-num {
+    font-family:'DM Mono', monospace;
+    font-size:11px; color:var(--orange);
+    margin-bottom:10px; letter-spacing:1px;
+  }
+  .feat-title {
+    font-size:14px; font-weight:700;
+    color:var(--white); margin-bottom:8px;
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .feat-body { font-size:13px; color:var(--body); line-height:1.7; }
+  .feat-body code {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+    background:rgba(240,90,40,0.08);
+    padding:1px 5px;
+  }
+
+  /* ── TAB GROUP ── */
+  .tab-group { margin:40px 0; }
+  .tab-label {
+    font-size:10px; font-weight:700;
+    letter-spacing:3px; text-transform:uppercase;
+    color:var(--sub); margin-bottom:16px;
+  }
+
+  /* ── TABLE ── */
+  .cmp-wrap { overflow-x:auto; margin:32px 0; }
+  .cmp {
+    width:100%; border-collapse:collapse; min-width:480px;
+  }
+  .cmp thead tr { border-bottom:2px solid var(--border2); }
+  .cmp th {
+    font-size:10px; font-weight:700;
+    letter-spacing:3px; text-transform:uppercase;
+    padding:12px 16px; text-align:left; color:var(--sub);
+  }
+  .cmp th:first-child { color:var(--orange); }
+  .cmp td {
+    padding:12px 16px; font-size:13px;
+    color:var(--body);
+    border-bottom:1px solid rgba(255,255,255,0.04);
+    vertical-align:top;
+  }
+  .cmp td:first-child {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+    white-space:nowrap;
+  }
+  .cmp td code {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+    background:rgba(240,90,40,0.08);
+    padding:1px 5px;
+  }
+  .cmp tr:hover td { background:rgba(255,255,255,0.02); }
+
+  /* ── STEP LIST ── */
+  .step-list { margin:32px 0; }
+  .step {
+    display:grid; grid-template-columns:48px 1fr;
+    gap:20px; padding:24px 0;
+    border-bottom:1px solid var(--border);
+    align-items:start;
+  }
+  .step:first-child { border-top:1px solid var(--border); }
+  .step-num {
+    font-family:'DM Mono', monospace;
+    font-size:11px; font-weight:500;
+    color:var(--orange); padding-top:3px;
+    letter-spacing:1px;
+  }
+  .step-title {
+    font-size:15px; font-weight:700;
+    color:var(--white); margin-bottom:8px;
+  }
+  .step-body { font-size:13px; color:var(--body); line-height:1.75; }
+  .step-body code {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+    background:rgba(240,90,40,0.08);
+    padding:1px 5px;
+  }
+
+  /* ── TROUBLESHOOT ── */
+  .trouble-list { margin:32px 0; }
+  .trouble {
+    padding:24px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .trouble:first-child { border-top:1px solid var(--border); }
+  .trouble-q {
+    font-size:14px; font-weight:700;
+    color:var(--orange); margin-bottom:10px;
+    font-family:'DM Mono', monospace;
+    letter-spacing:.3px;
+  }
+  .trouble-a { font-size:13px; color:var(--body); line-height:1.75; }
+  .trouble-a code {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+    background:rgba(240,90,40,0.08);
+    padding:1px 5px;
+  }
+  .trouble-a strong { color:var(--white); font-weight:600; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border:1px solid rgba(240,90,40,.25);
+    background:var(--o-faint);
+    padding:28px 32px; margin:32px 0;
+    position:relative;
+  }
+  .callout-tag {
+    position:absolute; top:-1px; left:28px;
+    background:var(--bg); padding:0 12px;
+    font-size:9px; font-weight:700;
+    letter-spacing:3px; text-transform:uppercase;
+    color:var(--orange);
+    transform:translateY(-50%);
+  }
+  .callout p { font-size:14px; color:var(--body); line-height:1.75; }
+  .callout p + p { margin-top:12px; }
+  .callout code {
+    font-family:'DM Mono', monospace;
+    font-size:12px; color:var(--orange);
+  }
+
+  /* ── PULL QUOTE ── */
+  .pq {
+    padding:40px 0;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    margin:48px 0;
+  }
+  .pq p {
+    font-size:clamp(18px,2.5vw,26px);
+    font-weight:600; line-height:1.4;
+    color:var(--white); max-width:580px;
+    letter-spacing:-.3px;
+  }
+  .pq p .o { color:var(--orange); }
+
+  /* ── RELATED ── */
+  .related-grid {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:1px; background:var(--border);
+    border:1px solid var(--border); margin:32px 0;
+  }
+  .related-item {
+    background:var(--bg2); padding:20px 24px;
+    transition:background .2s;
+    text-decoration:none;
+  }
+  .related-item:hover { background:var(--bg3); }
+  .related-lbl {
+    font-size:10px; font-weight:700;
+    letter-spacing:3px; text-transform:uppercase;
+    color:var(--orange); margin-bottom:6px;
+  }
+  .related-title {
+    font-size:14px; font-weight:700;
+    color:var(--white); margin-bottom:4px;
+  }
+  .related-desc { font-size:12px; color:var(--sub); line-height:1.5; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top:1px solid var(--border);
+    padding:36px 52px;
+    max-width:820px; margin:0 auto;
+    display:flex; justify-content:space-between; align-items:center;
+    position:relative; z-index:1;
+  }
+  .f-brand {
+    font-size:14px; font-weight:700;
+    letter-spacing:.5px; color:var(--sub);
+  }
+  .f-handle {
+    font-family:'DM Mono', monospace;
+    font-size:11px; color:var(--sub); letter-spacing:1px;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes rise {
+    from { opacity:0; transform:translateY(24px); }
+    to   { opacity:1; transform:none; }
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width:768px) {
+    .wrap { padding:0 24px; }
+    .hero { padding:60px 24px 60px; }
+    .hero-title { font-size:38px; letter-spacing:-1.5px; }
+    .hero-sub { font-size:15px; }
+    .section { padding:48px 0; }
+    .s-title { font-size:26px; }
+    .feat-grid { grid-template-columns:1fr; }
+    .related-grid { grid-template-columns:1fr; }
+    .step { grid-template-columns:36px 1fr; gap:12px; }
+    footer { padding:28px 24px; flex-direction:column; gap:8px; text-align:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+
+<!-- ── HERO ── -->
+<div class="hero z1">
+  <div class="breadcrumb">
+    <a href="index.html">Home</a>
+    <span class="sep">/</span>
+    <span>Remote Control</span>
+  </div>
+  <div class="hero-kicker">Claude Code — Feature Guide</div>
+  <h1 class="hero-title">
+    REMOTE<br>
+    <span class="o">CONTROL</span>
+  </h1>
+  <p class="hero-sub">
+    Continue a local Claude Code session from your <strong>phone, tablet, or any browser</strong>. Works with claude.ai/code and the Claude mobile app.
+  </p>
+  <div class="badge">Research Preview — All Plans</div>
+</div>
+
+<div class="wrap z1">
+
+  <!-- 01 — OVERVIEW -->
+  <div class="section">
+    <div class="s-eyebrow">01 — Overview</div>
+    <h2 class="s-title">What Is<br><span class="o">Remote Control?</span></h2>
+
+    <p class="lead">Remote Control connects claude.ai/code or the Claude app to a Claude Code session running on your machine. Start a task at your desk, then pick it up from your phone on the couch or a browser on another computer.</p>
+
+    <p class="body-txt">When you start a Remote Control session, Claude keeps running <strong>locally the entire time</strong> — nothing moves to the cloud. Your full local environment stays available throughout.</p>
+
+    <div class="feat-grid">
+      <div class="feat">
+        <div class="feat-num">01</div>
+        <div class="feat-title">Full Local Environment</div>
+        <div class="feat-body">Your filesystem, MCP servers, tools, and project configuration all stay available. Typing <code>@</code> autocompletes file paths from your local project.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-num">02</div>
+        <div class="feat-title">Stay in Sync</div>
+        <div class="feat-body">The conversation stays in sync across all connected devices — send messages from your terminal, browser, and phone interchangeably.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-num">03</div>
+        <div class="feat-title">Survive Interruptions</div>
+        <div class="feat-body">If your laptop sleeps or your network drops, the session reconnects automatically when your machine comes back online.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-num">04</div>
+        <div class="feat-title">Secure Transport</div>
+        <div class="feat-body">All traffic travels through the Anthropic API over TLS. The connection uses multiple short-lived credentials, each scoped to a single purpose and expiring independently.</div>
+      </div>
+    </div>
+
+    <div class="note">
+      <div class="note-icon">Note</div>
+      <div class="note-txt">Remote Control requires Claude Code v2.1.51 or later. Check your version with <code>claude --version</code>.</div>
+    </div>
+  </div>
+
+  <!-- 02 — REQUIREMENTS -->
+  <div class="section">
+    <div class="s-eyebrow">02 — Requirements</div>
+    <h2 class="s-title">Before You<br><span class="o">Start</span></h2>
+
+    <p class="lead">Confirm your environment meets these conditions before enabling Remote Control.</p>
+
+    <div class="step-list">
+      <div class="step">
+        <div class="step-num">REQ 01</div>
+        <div>
+          <div class="step-title">Subscription</div>
+          <div class="step-body">Available on Pro, Max, Team, and Enterprise plans. API keys are not supported. On Team and Enterprise, an admin must first enable the Remote Control toggle in Claude Code admin settings.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">REQ 02</div>
+        <div>
+          <div class="step-title">Authentication</div>
+          <div class="step-body">Run <code>claude</code> and use <code>/login</code> to sign in through claude.ai if you haven't already.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">REQ 03</div>
+        <div>
+          <div class="step-title">Workspace Trust</div>
+          <div class="step-body">Run <code>claude</code> in your project directory at least once to accept the workspace trust dialog.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 — STARTING A SESSION -->
+  <div class="section">
+    <div class="s-eyebrow">03 — Starting a Session</div>
+    <h2 class="s-title">Four Ways to<br><span class="o">Start</span></h2>
+
+    <p class="lead">You can start a Remote Control session from the CLI or the VS Code extension.</p>
+
+    <div class="tab-group">
+      <div class="tab-label">Server Mode</div>
+      <p class="body-txt">Navigate to your project directory and run:</p>
+      <div class="code-block"><pre>claude remote-control</pre></div>
+      <p class="body-txt">The process stays running in your terminal waiting for remote connections. It displays a session URL you can use to connect from another device. Press <strong>spacebar</strong> to show a QR code for quick access from your phone.</p>
+
+      <div class="cmp-wrap">
+      <table class="cmp">
+        <thead><tr><th>Flag</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>--name "My Project"</td><td>Set a custom session title visible in the session list at claude.ai/code.</td></tr>
+          <tr><td>--spawn &lt;mode&gt;</td><td><code>same-dir</code> (default), <code>worktree</code> (each session gets its own git worktree), or <code>session</code> (single-session mode).</td></tr>
+          <tr><td>--capacity &lt;N&gt;</td><td>Maximum number of concurrent sessions. Default is 32.</td></tr>
+          <tr><td>--verbose</td><td>Show detailed connection and session logs.</td></tr>
+          <tr><td>--sandbox / --no-sandbox</td><td>Enable or disable sandboxing for filesystem and network isolation. Off by default.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="tab-group">
+      <div class="tab-label">Interactive Session</div>
+      <p class="body-txt">Start a normal interactive Claude Code session with Remote Control enabled:</p>
+      <div class="code-block"><pre>claude --remote-control
+claude --rc
+claude --remote-control "My Project"</pre></div>
+      <p class="body-txt">This gives you a full interactive session in your terminal that you can also control from claude.ai or the Claude app. Unlike server mode, you can type messages locally while the session is also available remotely.</p>
+    </div>
+
+    <div class="tab-group">
+      <div class="tab-label">From an Existing Session</div>
+      <p class="body-txt">Already in a Claude Code session? Use the slash command to continue it remotely:</p>
+      <div class="code-block"><pre>/remote-control
+/rc
+/remote-control My Project</pre></div>
+      <p class="body-txt">This starts a Remote Control session that carries over your current conversation history.</p>
+    </div>
+
+    <div class="tab-group">
+      <div class="tab-label">VS Code</div>
+      <p class="body-txt">In the Claude Code VS Code extension, type <code>/remote-control</code> or <code>/rc</code> in the prompt box. Requires Claude Code v2.1.79 or later. A banner appears above the prompt box showing connection status. Click <strong>Open in browser</strong> to go directly to the session.</p>
+    </div>
+
+    <div class="pq">
+      <p>Session titles update automatically — or set one explicitly with <span class="o"><code>--name</code></span> so you can find it instantly.</p>
+    </div>
+  </div>
+
+  <!-- 04 — CONNECTING -->
+  <div class="section">
+    <div class="s-eyebrow">04 — Connecting</div>
+    <h2 class="s-title">Connect from<br><span class="o">Another Device</span></h2>
+
+    <p class="lead">Once a Remote Control session is active, you have a few ways to connect from another device.</p>
+
+    <div class="step-list">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div>
+          <div class="step-title">Open the Session URL</div>
+          <div class="step-body">Open the session URL in any browser to go directly to the session on claude.ai/code.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div>
+          <div class="step-title">Scan the QR Code</div>
+          <div class="step-body">Scan the QR code shown alongside the session URL to open it directly in the Claude app. With <code>claude remote-control</code>, press spacebar to toggle the QR code display.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div>
+          <div class="step-title">Find It in the App</div>
+          <div class="step-body">Open claude.ai/code or the Claude app and find the session by name in the session list. In the Claude mobile app, tap <strong>Code</strong> in the navigation to reach the session list. Remote Control sessions show a computer icon with a green status dot when online.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-tag">Enable by Default</div>
+      <p>To enable Remote Control automatically for every interactive session, run <code>/config</code> inside Claude Code and set <strong>Enable Remote Control for all sessions</strong> to <code>true</code>. In the Desktop app, toggle it from <strong>Settings → Claude Code → Enable remote control by default</strong>.</p>
+    </div>
+  </div>
+
+  <!-- 05 — PUSH NOTIFICATIONS -->
+  <div class="section">
+    <div class="s-eyebrow">05 — Notifications</div>
+    <h2 class="s-title">Mobile Push<br><span class="o">Notifications</span></h2>
+
+    <p class="lead">When Remote Control is active, Claude can send push notifications to your phone — typically when a long-running task finishes or when it needs a decision to continue.</p>
+
+    <div class="note">
+      <div class="note-icon">Note</div>
+      <div class="note-txt">Mobile push notifications require Claude Code v2.1.110 or later.</div>
+    </div>
+
+    <div class="step-list">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div>
+          <div class="step-title">Install the Claude mobile app</div>
+          <div class="step-body">Download the Claude app for iOS or Android.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div>
+          <div class="step-title">Sign in with your Claude Code account</div>
+          <div class="step-body">Use the same account and organization you use for Claude Code in the terminal.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div>
+          <div class="step-title">Allow notifications</div>
+          <div class="step-body">Accept the notification permission prompt from the operating system.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div>
+          <div class="step-title">Enable push in Claude Code</div>
+          <div class="step-body">In your terminal, run <code>/config</code> and enable <strong>Push when Claude decides</strong>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 06 — COMPARISON -->
+  <div class="section">
+    <div class="s-eyebrow">06 — Comparison</div>
+    <h2 class="s-title">Remote Control vs<br><span class="o">Claude Code on the Web</span></h2>
+
+    <p class="lead">Both use the claude.ai/code interface. The key difference is where the session runs.</p>
+
+    <div class="cmp-wrap">
+    <table class="cmp">
+      <thead><tr><th></th><th>Trigger</th><th>Claude Runs On</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td>Dispatch</td><td>Message a task from the Claude mobile app</td><td>Your machine (Desktop)</td><td>Delegating work while you're away</td></tr>
+        <tr><td>Remote Control</td><td>Drive a running session from claude.ai/code or the Claude mobile app</td><td>Your machine (CLI or VS Code)</td><td>Steering in-progress work from another device</td></tr>
+        <tr><td>Channels</td><td>Push events from a chat app like Telegram or Discord</td><td>Your machine (CLI)</td><td>Reacting to external events like CI failures</td></tr>
+        <tr><td>Slack</td><td>Mention @Claude in a team channel</td><td>Anthropic cloud</td><td>PRs and reviews from team chat</td></tr>
+        <tr><td>Scheduled Tasks</td><td>Set a schedule</td><td>CLI, Desktop, or cloud</td><td>Recurring automation like daily reviews</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- 07 — LIMITATIONS -->
+  <div class="section">
+    <div class="s-eyebrow">07 — Limitations</div>
+    <h2 class="s-title">Known<br><span class="o">Limitations</span></h2>
+
+    <div class="feat-grid">
+      <div class="feat">
+        <div class="feat-num">01</div>
+        <div class="feat-title">One Session Per Process</div>
+        <div class="feat-body">Outside of server mode, each Claude Code instance supports one remote session at a time. Use server mode to run multiple concurrent sessions from a single process.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-num">02</div>
+        <div class="feat-title">Process Must Keep Running</div>
+        <div class="feat-body">If you close the terminal, quit VS Code, or stop the <code>claude</code> process, the session ends.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-num">03</div>
+        <div class="feat-title">Extended Network Outage</div>
+        <div class="feat-body">If your machine can't reach the network for more than roughly 10 minutes, the session times out and the process exits. Run <code>claude remote-control</code> again to start a new session.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-num">04</div>
+        <div class="feat-title">Ultraplan Conflict</div>
+        <div class="feat-body">Starting an ultraplan session disconnects any active Remote Control session because both features occupy the claude.ai/code interface simultaneously.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 08 — TROUBLESHOOTING -->
+  <div class="section">
+    <div class="s-eyebrow">08 — Troubleshooting</div>
+    <h2 class="s-title">Common<br><span class="o">Errors</span></h2>
+
+    <div class="trouble-list">
+      <div class="trouble">
+        <div class="trouble-q">"Remote Control requires a claude.ai subscription"</div>
+        <div class="trouble-a">You're not authenticated with a claude.ai account. Run <code>claude auth login</code> and choose the claude.ai option. If <code>ANTHROPIC_API_KEY</code> is set in your environment, unset it first.</div>
+      </div>
+      <div class="trouble">
+        <div class="trouble-q">"Remote Control requires a full-scope login token"</div>
+        <div class="trouble-a">You're authenticated with a long-lived token from <code>claude setup-token</code> or the <code>CLAUDE_CODE_OAUTH_TOKEN</code> environment variable. These tokens are inference-only. Run <code>claude auth login</code> to authenticate with a full-scope session token instead.</div>
+      </div>
+      <div class="trouble">
+        <div class="trouble-q">"Remote Control is not yet enabled for your account"</div>
+        <div class="trouble-a">The eligibility check can fail with certain environment variables present: <code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC</code>, <code>DISABLE_TELEMETRY</code>, <code>CLAUDE_CODE_USE_BEDROCK</code>, <code>CLAUDE_CODE_USE_VERTEX</code>, or <code>CLAUDE_CODE_USE_FOUNDRY</code>. Unset them and try again. If none are set, run <code>/logout</code> then <code>/login</code> to refresh.</div>
+      </div>
+      <div class="trouble">
+        <div class="trouble-q">"Remote Control is disabled by your organization's policy"</div>
+        <div class="trouble-a">Four distinct causes: (1) authenticated with an API key — use <code>/login</code> with claude.ai option; (2) Team/Enterprise admin hasn't enabled it; (3) organization has a data retention configuration incompatible with Remote Control; (4) IT administrator disabled it via managed settings. Run <code>/status</code> to see which login method you're using.</div>
+      </div>
+      <div class="trouble">
+        <div class="trouble-q">"Remote credentials fetch failed"</div>
+        <div class="trouble-a">Re-run with <code>--verbose</code> to see the full error: <code>claude remote-control --verbose</code>. Common causes: not signed in, or a firewall/proxy blocking outbound HTTPS on port 443.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 09 — RELATED -->
+  <div class="section">
+    <div class="s-eyebrow">09 — Related Resources</div>
+    <h2 class="s-title">Learn<br><span class="o">More</span></h2>
+
+    <div class="related-grid">
+      <a class="related-item" href="#" tabindex="0">
+        <div class="related-lbl">Docs</div>
+        <div class="related-title">Claude Code on the Web</div>
+        <div class="related-desc">Run sessions in Anthropic-managed cloud environments instead of on your machine.</div>
+      </a>
+      <a class="related-item" href="#" tabindex="0">
+        <div class="related-lbl">Docs</div>
+        <div class="related-title">Authentication</div>
+        <div class="related-desc">Set up /login and manage credentials for claude.ai.</div>
+      </a>
+      <a class="related-item" href="#" tabindex="0">
+        <div class="related-lbl">Docs</div>
+        <div class="related-title">Channels</div>
+        <div class="related-desc">Forward Telegram, Discord, or iMessage into a session so Claude reacts to messages while you're away.</div>
+      </a>
+      <a class="related-item" href="#" tabindex="0">
+        <div class="related-lbl">Docs</div>
+        <div class="related-title">CLI Reference</div>
+        <div class="related-desc">Full list of flags and commands including <code style="color:var(--orange);font-family:'DM Mono',monospace;font-size:11px;">claude remote-control</code>.</div>
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="f-brand">Junior Rivera</div>
+  <div class="f-handle">@thejuniorrivera</div>
+</footer>
+
+<script>
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); });
+  }, { threshold: 0.06 });
+  document.querySelectorAll('.section').forEach(s => obs.observe(s));
+</script>
+</body>
+</html>
